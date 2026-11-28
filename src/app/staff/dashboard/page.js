@@ -59,7 +59,7 @@ export default async function StaffDashboardPage({ searchParams }) {
       )}
 
       {summary && (
-        <dl className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <dl className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {Object.entries(summary.byStatus).map(([status, v]) => (
             <div key={status} className="rounded-xl bg-ember-charcoal px-4 py-3">
               <dt className="text-xs uppercase tracking-[0.12em] text-sand">{STATUS_LABELS[status]}</dt>

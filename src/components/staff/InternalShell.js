@@ -17,6 +17,7 @@ export default function InternalShell({ user, children }) {
             <nav aria-label="Staff" className="flex flex-wrap items-center gap-x-6 gap-y-2">
               <Link href="/staff/dashboard" className={link}>Today</Link>
               {user.role === "admin" && <Link href="/admin" className={link}>Reservations</Link>}
+              {user.role === "admin" && <Link href="/admin/history" className={link}>History</Link>}
               {user.role === "admin" && <Link href="/admin/staff" className={link}>Staff &amp; invitations</Link>}
               <Link href="/" className={link}>Website</Link>
             </nav>

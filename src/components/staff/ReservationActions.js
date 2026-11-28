@@ -7,7 +7,10 @@ import { inputClass } from "@/components/ui/Field";
 import { cn } from "@/lib/utils";
 
 const compact = "!min-h-9 !px-3 !py-1.5";
-const CONFIRM = { cancelled: "Cancel this reservation?", no_show: "Record this guest as a no-show?" };
+const CONFIRM = {
+  cancelled: "Cancel this reservation? It will leave the active list and move to history.",
+  no_show: "Record this guest as a no-show? It will leave the active list and move to history.",
+};
 
 // Buttons for one reservation row. `actions` is the list of statuses this user may move it to.
 export default function ReservationActions({ id, actions, table, canAssignTable, canResendEmail, emailStatus }) {
@@ -31,7 +34,7 @@ export default function ReservationActions({ id, actions, table, canAssignTable,
                 "disabled:cursor-not-allowed disabled:opacity-60"
               )}
             >
-              {ACTION_LABELS[to]}
+              {pending ? "Working…" : ACTION_LABELS[to]}
             </button>
           ))}
         </form>
@@ -44,7 +47,7 @@ export default function ReservationActions({ id, actions, table, canAssignTable,
           <label htmlFor={`table-${id}`} className="sr-only">Table</label>
           <input id={`table-${id}`} name="table" defaultValue={table} maxLength={20} placeholder="Table"
             className={cn(inputClass, "!min-h-9 w-28 !py-1.5 text-sm")} />
-          <button disabled={pending} className={cn(buttonStyles("secondary", compact), "disabled:opacity-60")}>Save</button>
+          <button disabled={pending} className={cn(buttonStyles("secondary", compact), "disabled:opacity-60")}>{pending ? "Saving…" : "Save"}</button>
         </form>
       )}
 

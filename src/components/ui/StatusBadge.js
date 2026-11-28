@@ -5,6 +5,7 @@ const tone = {
   confirmed: "bg-sand/15 text-sand",
   arrived: "bg-copper/25 text-copper-soft",
   seated: "bg-emerald-900/50 text-emerald-200",
+  completed: "bg-sand/20 text-ivory",
   cancelled: "bg-ivory/10 text-sand",
   no_show: "bg-red-900/50 text-red-200",
   // invitation / account states

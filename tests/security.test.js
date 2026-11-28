@@ -47,7 +47,7 @@ test("post-login redirect depends on verified role only", () => {
 test("status transitions", () => {
   assert.deepEqual(nextStatuses("confirmed", "staff").sort(), ["arrived", "cancelled", "no_show"]);
   assert.deepEqual(nextStatuses("arrived", "staff").sort(), ["cancelled", "confirmed", "seated"]);
-  assert.deepEqual(nextStatuses("seated", "admin"), []);
+  assert.deepEqual(nextStatuses("seated", "admin"), ["completed"]); // seated guests are finished from here
   assert.deepEqual(nextStatuses("cancelled", "admin"), []);
   assert.deepEqual(allowedFromStatuses("seated"), ["arrived"]); // cannot seat without arrival
   assert.ok(!allowedFromStatuses("arrived").includes("cancelled"));

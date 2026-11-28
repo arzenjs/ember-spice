@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { reservationConfig as config } from "@/config/reservations";
 import { isValidDate, zonedNow } from "@/lib/time";
-import { STATUSES, STATUS_LABELS } from "@/lib/status";
+import { ACTIVE_STATUSES, STATUSES, STATUS_LABELS } from "@/lib/status";
 import { getDaySummary, searchReservations, timeOptions } from "@/server/reservations";
 import { requireUser } from "@/server/session";
 import InternalShell from "@/components/staff/InternalShell";
@@ -38,7 +38,7 @@ export default async function AdminPage({ searchParams }) {
     <InternalShell user={user}>
       <h1 className="font-display text-3xl sm:text-4xl">Reservations overview</h1>
 
-      <dl className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <dl className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
         <div className="rounded-xl bg-ember-charcoal px-4 py-3">
           <dt className="text-xs uppercase tracking-[0.12em] text-sand">Upcoming (after today)</dt>
           <dd className="font-display text-2xl">{summary.upcoming}</dd>
@@ -50,7 +50,10 @@ export default async function AdminPage({ searchParams }) {
           </div>
         ))}
       </dl>
-      <p className="mt-2 text-xs text-sand">Small numbers beside each count are guests.</p>
+      <p className="mt-2 text-xs text-sand">
+        Small numbers beside each count are guests. Completed, cancelled and no-show bookings leave this list but are kept in{" "}
+        <Link href="/admin/history" className="underline">reservation history</Link>.
+      </p>
 
       <form method="get" role="search" className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <div className="lg:col-span-2"><label htmlFor="q" className={label}>Search</label>
@@ -64,7 +67,7 @@ export default async function AdminPage({ searchParams }) {
         <div><label htmlFor="status" className={label}>Status</label>
           <select id="status" name="status" defaultValue={filters.status} className={inputClass}>
             <option value="">Any status</option>
-            {STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
+            {ACTIVE_STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
           </select></div>
         <div className="flex gap-3 sm:col-span-2 lg:col-span-5">
           <button className={buttonStyles("primary")}><Search size={16} aria-hidden="true" /> Apply filters</button>
@@ -72,7 +75,7 @@ export default async function AdminPage({ searchParams }) {
         </div>
       </form>
 
-      <p className="mt-8 text-sm text-sand">{result.total} reservation{result.total === 1 ? "" : "s"} {isValidDate(filters.date) ? "" : "from today onward "}matching.</p>
+      <p className="mt-8 text-sm text-sand">{result.total} active reservation{result.total === 1 ? "" : "s"} {isValidDate(filters.date) ? "" : "from today onward "}matching.</p>
       <div className="mt-4">
         <ReservationList reservations={result.items} role={user.role} showDate emptyMessage="No reservations match these filters." />
       </div>

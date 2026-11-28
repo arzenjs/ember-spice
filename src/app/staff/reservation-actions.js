@@ -28,6 +28,7 @@ export async function reservationAction(_prev, formData) {
   }
 
   revalidatePath("/staff/dashboard");
+  revalidatePath("/admin/history");
   revalidatePath("/admin");
   return { ok: result.ok, message: result.message ?? "" };
 }

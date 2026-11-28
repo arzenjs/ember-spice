@@ -6,7 +6,7 @@ import { restaurant } from "../config/restaurant.js";
 import { getSiteUrl } from "../config/site.js";
 import { buildReservationConfirmationEmail } from "../emails/reservation-confirmation.js";
 import { coveredSlots, dateProblem, listBookableTimes } from "../lib/availability.js";
-import { ACTIVE_STATUSES, SEAT_RELEASING_STATUSES, STATUSES, allowedFromStatuses, canChangeStatus } from "../lib/status.js";
+import { ACTIVE_STATUSES, HISTORY_STATUSES, SEAT_RELEASING_STATUSES, STATUS_LABELS, STATUSES, TABLE_EDITABLE_STATUSES, allowedFromStatuses, canChangeStatus } from "../lib/status.js";
 import { escapeRegex } from "../lib/text.js";
 import { formatTime12, isValidDate, minutesToTime, timeToMinutes, zonedNow } from "../lib/time.js";
 import { generateReference, generateToken, hashToken, looksLikeToken, normalizeReference } from "../lib/tokens.js";
@@ -182,12 +182,21 @@ const PAGE_SIZE = 25;
 
 // Filters come from URL parameters: every value is coerced to a string and checked before use,
 // and no user-supplied object is ever placed in a query.
-export async function searchReservations({ date, from, status, time, q, page = 1 } = {}) {
+export async function searchReservations({ scope = "active", date, from, to, status, time, q, page = 1 } = {}) {
   await connectDB();
   const query = {};
+  // "active" keeps finished bookings off the working lists; "history" shows only finished ones.
+  const history = scope === "history";
+  const pool = history ? HISTORY_STATUSES : ACTIVE_STATUSES;
   if (isValidDate(date)) query.date = date;
-  else if (isValidDate(from)) query.date = { $gte: from };
-  if (STATUSES.includes(status)) query.status = status;
+  else if (history) {
+    const lower = isValidDate(from) ? from : null;
+    const upper = isValidDate(to) ? to : null;
+    if (lower && upper) query.date = lower <= upper ? { $gte: lower, $lte: upper } : { $gte: upper, $lte: lower };
+    else if (lower) query.date = { $gte: lower };
+    else if (upper) query.date = { $lte: upper };
+  } else if (isValidDate(from)) query.date = { $gte: from };
+  query.status = pool.includes(status) ? status : { $in: pool };
   const startMinutes = timeToMinutes(time);
   if (startMinutes !== null) query.startMinutes = startMinutes;
 
@@ -204,7 +213,11 @@ export async function searchReservations({ date, from, status, time, q, page = 1
 
   const pageNumber = Math.max(1, Math.floor(Number(page)) || 1);
   const [items, total] = await Promise.all([
-    Reservation.find(query).sort({ date: 1, startMinutes: 1, createdAt: 1 }).skip((pageNumber - 1) * PAGE_SIZE).limit(PAGE_SIZE).lean(),
+    Reservation.find(query)
+      .sort(history ? { date: -1, startMinutes: -1, createdAt: -1 } : { date: 1, startMinutes: 1, createdAt: 1 })
+      .skip((pageNumber - 1) * PAGE_SIZE)
+      .limit(PAGE_SIZE)
+      .lean(),
     Reservation.countDocuments(query),
   ]);
   return { items: items.map(toReservationView), total, page: pageNumber, pageCount: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
@@ -256,8 +269,21 @@ export async function assignTable({ id, table }) {
   if (!mongoose.isValidObjectId(id)) return { ok: false, message: "Invalid request." };
   if (!/^[A-Za-z0-9 .\-/#]{0,20}$/.test(value)) return { ok: false, message: "Table names may use letters, numbers and . - / # (20 characters max)." };
   await connectDB();
-  const updated = await Reservation.findOneAndUpdate({ _id: id, status: { $in: ACTIVE_STATUSES } }, { $set: { table: value } }, { new: true }).lean();
-  return updated ? { ok: true } : { ok: false, message: "Tables can only be assigned to active reservations." };
+  // Filtering on the status in the same atomic write enforces the rule server-side, even for a
+  // stale page or a hand-crafted request.
+  const updated = await Reservation.findOneAndUpdate(
+    { _id: id, status: { $in: TABLE_EDITABLE_STATUSES } },
+    { $set: { table: value } },
+    { new: true }
+  ).lean();
+  if (updated) return { ok: true };
+  // Tell the caller why: missing record versus a status that no longer allows a table change.
+  const existing = await Reservation.findById(id).select("status").lean();
+  if (!existing) return { ok: false, message: "Reservation not found." };
+  return {
+    ok: false,
+    message: `The table can only be changed while the reservation is Arrived. This one is ${STATUS_LABELS[existing.status] ?? existing.status}.`,
+  };
 }
 
 export const timeOptions = () => {
